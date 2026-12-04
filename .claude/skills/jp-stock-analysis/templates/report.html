@@ -125,11 +125,11 @@
 <script>
 // CSSの data-theme と同じキーで、Chart.js用の配色を対応させる（<html data-theme="..."> を変えるだけで両方切り替わる）。
 const palettes = {
-  dracula: { cyan: '#8be9fd', green: '#50fa7b', yellow: '#f1fa8c', orange: '#ffb86c', fg: '#f8f8f2', grid: '#44475a',
+  dracula: { cyan: '#8be9fd', green: '#50fa7b', yellow: '#f1fa8c', orange: '#ffb86c', pink: '#ff79c6', fg: '#f8f8f2', grid: '#44475a',
     pie: ['#8be9fd', '#ff79c6', '#50fa7b', '#ffb86c', '#bd93f9', '#ff5555'] },
-  'catppuccin-mocha': { cyan: '#89dceb', green: '#a6e3a1', yellow: '#f9e2af', orange: '#fab387', fg: '#cdd6f4', grid: '#45475a',
+  'catppuccin-mocha': { cyan: '#89dceb', green: '#a6e3a1', yellow: '#f9e2af', orange: '#fab387', pink: '#f5c2e7', fg: '#cdd6f4', grid: '#45475a',
     pie: ['#89dceb', '#f5c2e7', '#a6e3a1', '#fab387', '#cba6f7', '#f38ba8'] },
-  'catppuccin-latte': { cyan: '#04a5e5', green: '#40a02b', yellow: '#df8e1d', orange: '#fe640b', fg: '#4c4f69', grid: '#8c8fa1',
+  'catppuccin-latte': { cyan: '#04a5e5', green: '#40a02b', yellow: '#df8e1d', orange: '#fe640b', pink: '#ea76cb', fg: '#4c4f69', grid: '#8c8fa1',
     pie: ['#04a5e5', '#ea76cb', '#40a02b', '#fe640b', '#8839ef', '#d20f39'] }
 };
 const theme = palettes[document.documentElement.dataset.theme] || palettes.dracula;
