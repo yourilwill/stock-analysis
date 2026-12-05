@@ -126,11 +126,11 @@
 // CSSの data-theme と同じキーで、Chart.js用の配色を対応させる（<html data-theme="..."> を変えるだけで両方切り替わる）。
 const palettes = {
   dracula: { cyan: '#8be9fd', green: '#50fa7b', yellow: '#f1fa8c', orange: '#ffb86c', pink: '#ff79c6', fg: '#f8f8f2', grid: '#44475a',
-    pie: ['#8be9fd', '#ff79c6', '#50fa7b', '#ffb86c', '#bd93f9', '#ff5555'] },
+    pie: ['#8be9fd', '#ff79c6', '#50fa7b', '#ffb86c', '#bd93f9', '#ff5555', '#f1fa8c', '#6272a4'] },
   'catppuccin-mocha': { cyan: '#89dceb', green: '#a6e3a1', yellow: '#f9e2af', orange: '#fab387', pink: '#f5c2e7', fg: '#cdd6f4', grid: '#45475a',
-    pie: ['#89dceb', '#f5c2e7', '#a6e3a1', '#fab387', '#cba6f7', '#f38ba8'] },
+    pie: ['#89dceb', '#f5c2e7', '#a6e3a1', '#fab387', '#cba6f7', '#f38ba8', '#f9e2af', '#7f849c'] },
   'catppuccin-latte': { cyan: '#04a5e5', green: '#40a02b', yellow: '#df8e1d', orange: '#fe640b', pink: '#ea76cb', fg: '#4c4f69', grid: '#8c8fa1',
-    pie: ['#04a5e5', '#ea76cb', '#40a02b', '#fe640b', '#8839ef', '#d20f39'] }
+    pie: ['#04a5e5', '#ea76cb', '#40a02b', '#fe640b', '#8839ef', '#d20f39', '#df8e1d', '#7c7f93'] }
 };
 const theme = palettes[document.documentElement.dataset.theme] || palettes.dracula;
 
@@ -190,6 +190,7 @@ function pieLegendWithPercent(chart) {
 
 // labels: セグメント名の配列。values: 売上高または営業利益の絶対値（構成比であって率ではないこと。営業利益率のような
 // 「全体に占める割合ではない」指標はこのグラフに使わない）。title: グラフタイトル。
+// 配色は theme.pie（8色）を順に使う。9区分以上になる場合は、小さい区分を「その他」にまとめて8区分以内に収める。
 function makePieChart(chartId, labels, values, title) {
   return new Chart(document.getElementById(chartId), {
     type: 'pie',
