@@ -166,7 +166,8 @@ function makeRangeableChart(chartId, fullLabels, fullDatasets, chartOptions) {
 // ステップ6（自己株式取得額bar＋総還元性向line、右軸）も同じ構成で、barはtheme.pink、lineはtheme.orangeを使う。
 // また、Chart.jsはorder未指定だと配列の先頭（bar）が最前面に描画され、後続のlineが隠れてしまうため、
 // bar側に order: 2、line側に order: 1 を明示指定してlineを前面に描画する。
-makeRangeableChart('chart-step3', [/* labels */], [/* datasets */], { /* options */ });
+// 呼び出し例（見本。そのまま実行するとlabels・datasetsが空でエラーになるので、コメントのまま残すか実データの呼び出しに置き換える）:
+// makeRangeableChart('chart-step3', [/* labels */], [/* datasets */], { /* options */ });
 
 // ---- 凡例に「名称 (割合%)」を表示する円グラフ用ヘルパー。セグメント構成比（売上高・営業利益）はこれを使う ----
 // generateLabelsを上書きする場合、Chart.js v4はラベル項目にfontColor/colorが無いと黒文字で描画してしまうため、
