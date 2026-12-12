@@ -179,15 +179,20 @@ def _indices(indices: list) -> str:
     return f'<h2>指数</h2><div class="summary-grid">{cards}</div>'
 
 
-def _row(s: dict) -> str:
+def _row(s: dict, analysis_dirs=None) -> str:
     classes = []
     if s.get("reached"):
         classes.append("reached")
     if s.get("error"):
         classes.append("failed")
     name = html.escape(s["name"])
-    if s.get("analysis_dir"):
-        name = f'<a href="{html.escape(s["analysis_dir"])}/index.html">{name}</a>'
+    # 銘柄ページへのリンク先は、サイトのビルド時点で実在する銘柄ディレクトリから決める。
+    # スナップショットのanalysis_dirは取得時点(平日18時台)の値なので、その後に分析した
+    # 銘柄が次のスナップショットまでリンク無しになってしまう。analysis_dirsが渡されない
+    # 呼び出し元のためだけに、スナップショットの値へフォールバックする。
+    analysis_dir = analysis_dirs.get(s["code"]) if analysis_dirs is not None else s.get("analysis_dir")
+    if analysis_dir:
+        name = f'<a href="{html.escape(analysis_dir)}/index.html">{name}</a>'
     badges = ""
     if s.get("held"):
         badges += '<span class="badge badge-held">保有</span>'
@@ -228,7 +233,8 @@ COLUMNS = [
 ]
 
 
-def render_dashboard_body(snapshot) -> str:
+def render_dashboard_body(snapshot, analysis_dirs=None) -> str:
+    """analysis_dirs: {証券コード: 銘柄ディレクトリ名}。サイトに銘柄ページがある銘柄だけを渡す。"""
     head = '<h1>株価ダッシュボード</h1>'
     if snapshot is None:
         return head + '<p class="note">まだデータがありません。平日18:00台の押し目チェック(market_digest.py)の実行後に表示されます。</p>'
@@ -245,7 +251,7 @@ def render_dashboard_body(snapshot) -> str:
         s.get("yield") is None or s.get("target_yield") is None,
         -((s.get("yield") or 0) - (s.get("target_yield") or 0)),
     ))
-    rows = "\n".join(_row(s) for s in ordered)
+    rows = "\n".join(_row(s, analysis_dirs) for s in ordered)
     notes = """<p class="note">
 目安利回り = 過去5年平均配当利回り(scripts/yield_targets.py)。予想利回りが目安以上の銘柄に「到達」が付き、表の左端がオレンジになります。
 目安株価 = 予想配当 ÷ 目安利回り(この株価以下で到達)。簿価利回り = 予想配当 ÷ 平均取得単価。
