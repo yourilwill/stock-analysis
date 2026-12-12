@@ -309,7 +309,9 @@ function sortTable(colIndex, type) {{
 
     dashboard_crumb = '<p class="note"><a href="index.html">銘柄一覧</a> &raquo; 株価ダッシュボード</p>'
     (out / "dashboard.html").write_text(
-        page("株価ダッシュボード", dashboard_crumb, render_dashboard_body(snapshot), depth=0, wide=True),
+        page("株価ダッシュボード", dashboard_crumb,
+             render_dashboard_body(snapshot, {code: dirname for code, _, dirname, _ in companies}),
+             depth=0, wide=True),
         encoding="utf-8")
     dividends_crumb = '<p class="note"><a href="index.html">銘柄一覧</a> &raquo; 受取配当金</p>'
     (out / "dividends.html").write_text(
