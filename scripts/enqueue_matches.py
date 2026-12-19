@@ -4,6 +4,13 @@ analyzed_matches(分析済み銘柄)を夜間バッチの積み残しキュー(a
 追記するCLIツール。held_matches(保有のみで未分析)は対象外
 (docs/design_doc/stock-analysis/nightly-batch.md参照)。
 
+キューは1銘柄1項目で持つ(run_queued_analysis.pyが証券コードで項目を引くため)。
+同じ銘柄が既にキューにある場合:
+- pending / in_progress: まだ処理されていないので何もしない。
+- done / failed_needs_attention: 前回とは別の決算発表なので、決算区分と検知日を
+  新しくしてpendingに戻す。ただし検知日が同じなら同じ発表なので戻さない
+  (同じ日に通知を流し直したときに二重に分析しないため)。
+
 使い方:
     python3 tdnet_earnings_check.py <date> --json | python3 enqueue_matches.py
 """
@@ -41,28 +48,46 @@ def main():
         sys.exit(1)
 
     queue = load_queue_state()
-    existing_codes = {item["code"] for item in queue}
+    items_by_code = {item["code"]: item for item in queue}
 
     added = []
+    requeued = []
     for match in analyzed_matches:
         code = match["code"]
-        if code in existing_codes:
-            # 既にキュー内(pending/in_progress/done/failed_needs_attentionいずれの状態でも)
-            # 同一銘柄の重複投入はしない。
-            continue
-        queue.append({
-            "code": code,
-            "name": match["name"],
-            "kubun": match["kubun"],
-            "detected_date": detected_date,
-            "status": "pending",
-            "attempts": 0,
-        })
-        existing_codes.add(code)
-        added.append(code)
+        item = items_by_code.get(code)
+        if item is None:
+            item = {
+                "code": code,
+                "name": match["name"],
+                "kubun": match["kubun"],
+                "detected_date": detected_date,
+                "status": "pending",
+                "attempts": 0,
+            }
+            queue.append(item)
+            items_by_code[code] = item
+            added.append(code)
+        elif item["status"] in ("done", "failed_needs_attention") and item["detected_date"] != detected_date:
+            # 前回の決算(例: 第3四半期)を処理済みの銘柄に、次の決算(例: 本決算)が来たケース。
+            # 前回の処理結果(processed_date/summary)は消す。残すとqueue_status.pyが
+            # 「前回バッチの処理結果」として古い内容を報告してしまうことがあるため。
+            item.update({
+                "name": match["name"],
+                "kubun": match["kubun"],
+                "detected_date": detected_date,
+                "status": "pending",
+                "attempts": 0,
+            })
+            item.pop("processed_date", None)
+            item.pop("summary", None)
+            requeued.append(code)
 
     save_queue_state(queue)
-    print(f"{len(added)}件をキューに追加しました(検知日: {detected_date})。" + (f" コード: {', '.join(added)}" if added else ""))
+    print(
+        f"{len(added)}件をキューに追加、{len(requeued)}件を再投入しました(検知日: {detected_date})。"
+        + (f" 追加: {', '.join(added)}" if added else "")
+        + (f" 再投入: {', '.join(requeued)}" if requeued else "")
+    )
 
 
 if __name__ == "__main__":
