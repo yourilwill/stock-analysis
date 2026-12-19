@@ -154,7 +154,10 @@ def main():
         print(f"エラー: TDnetの取得に失敗しました: {e}", file=sys.stderr)
         sys.exit(1)
 
-    kessan_rows = [r for r in rows if "決算短信" in r[3]]
+    # 「（訂正・数値データ訂正）「…決算短信…」の一部訂正のお知らせ」のような訂正の開示は
+    # 新しい決算ではないので数えない(数えると、分析済みの銘柄が夜間バッチのキューに
+    # 再投入されて丸ごと再分析されてしまう。2026-12-04のセンコーグループＨＤで発生)。
+    kessan_rows = [r for r in rows if "決算短信" in r[3] and not re.match(r"[（(]訂正", r[3])]
     analyzed = load_analyzed_companies()
     held = load_held_stocks()
 
