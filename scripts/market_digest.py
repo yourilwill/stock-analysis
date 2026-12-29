@@ -233,7 +233,10 @@ def collect(dry_run: bool) -> dict:
     # 今の保有銘柄＋分析済み銘柄に絞る(売却済みの銘柄を「新規候補」として出さない)。
     # 目安利回りが無い銘柄(無配・優先株など)も、ダッシュボード用に株価は取る。
     analyzed = analyzed_stocks()
-    candidates = sorted(set(positions) | set(analyzed))
+    # 上場廃止の印(yield_targets.py delist)が付いた銘柄は、分析レポートが残っていても
+    # 株価が取れず毎日「取得失敗」になるだけなので外す。保有中なら念のため外さない。
+    delisted = {c for c, t in targets.items() if t.get("source") == "delisted"} - set(positions)
+    candidates = sorted((set(positions) | set(analyzed)) - delisted)
 
     def name_of(code: str) -> str:
         if targets.get(code, {}).get("name"):
