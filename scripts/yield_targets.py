@@ -15,6 +15,10 @@ scripts/market_digest.py がこれを読んで当日の利回りと比較する�
 - excluded: 押し目判定から外した銘柄(優先株など、Yahoo!に会社予想配当が出ず判定できないもの)。
   build で上書きせず、--report-json の要対応にも出さない。解除は yield_targets.json から
   該当エントリを消して build --only <コード>。
+- delisted: 上場廃止した銘柄(TOB・完全子会社化など)。押し目判定だけでなく、market_digest.py の
+  株価取得(ダッシュボード)の対象からも外す。分析レポートは analysis_results/ に残すため、
+  分析済み銘柄のままでも毎日「株価の取得失敗」に出ないようにする用途。保有中の銘柄は外さない。
+  build で上書きしない。解除は excluded と同じ。
 - none:     目安値なし。理由を none_reason に入れる。
     no_dividend:  配当実績が0%(無配続き)。押し目判定の対象外で、対応は不要。
     no_history:   IRBANKに配当利回りの実績が1年も無い(新規上場など)。手動設定が必要。
@@ -27,6 +31,7 @@ scripts/market_digest.py がこれを読んで当日の利回りと比較する�
     python3 scripts/yield_targets.py build --missing --report-json /tmp/report.json
     python3 scripts/yield_targets.py set 6328 3.08 --note "2021年の分割混在値を除外"
     python3 scripts/yield_targets.py exclude 25935 --note "優先株。Yahoo!に予想配当が出ない"
+    python3 scripts/yield_targets.py delist 6486 --note "NOKの完全子会社化で上場廃止"
     python3 scripts/yield_targets.py show
 """
 import argparse
@@ -139,7 +144,7 @@ def build(only=None, missing=False, report_path=None) -> None:
     today = date.today().isoformat()
     for i, code in enumerate(codes):
         prev = targets.get(code, {})
-        if prev.get("source") in ("manual", "excluded"):
+        if prev.get("source") in ("manual", "excluded", "delisted"):
             print(f"{code}: {prev['source']} のため維持 ({prev.get('target_yield')}%)")
             continue
         name = analyzed[code][0] if code in analyzed else held.get(code, prev.get("name", ""))
@@ -227,14 +232,19 @@ def set_manual(code: str, value: float, note) -> None:
     print(f"{code} {entry.get('name', '')}: {value}% (manual)")
 
 
-def exclude(code: str, note) -> None:
+def mark_without_target(code: str, source: str, note) -> None:
+    """目安値を持たない印(excluded / delisted)を付ける。以後 build で上書きしない。"""
     targets = load_targets()
     entry = targets.get(code, {"name": ""})
-    entry.update({"target_yield": None, "source": "excluded", "none_reason": None, "note": note,
+    if not entry.get("name"):
+        analyzed = analyzed_stocks()
+        if code in analyzed:
+            entry["name"] = analyzed[code][0]
+    entry.update({"target_yield": None, "source": source, "none_reason": None, "note": note,
                   "updated": date.today().isoformat()})
     targets[code] = entry
     save_targets(targets)
-    print(f"{code} {entry.get('name', '')}: excluded")
+    print(f"{code} {entry.get('name', '')}: {source}")
 
 
 def show() -> None:
@@ -260,6 +270,9 @@ def main():
     p_exclude = sub.add_parser("exclude", help="押し目判定から外す(以後buildで上書きしない)")
     p_exclude.add_argument("code")
     p_exclude.add_argument("--note")
+    p_delist = sub.add_parser("delist", help="上場廃止として押し目判定・株価取得の対象から外す(保有中は除く)")
+    p_delist.add_argument("code")
+    p_delist.add_argument("--note")
     sub.add_parser("show", help="一覧を表示する")
     args = parser.parse_args()
 
@@ -267,8 +280,8 @@ def main():
         build(set(args.only) if args.only else None, args.missing, args.report_json)
     elif args.cmd == "set":
         set_manual(args.code, args.value, args.note)
-    elif args.cmd == "exclude":
-        exclude(args.code, args.note)
+    elif args.cmd in ("exclude", "delist"):
+        mark_without_target(args.code, {"exclude": "excluded", "delist": "delisted"}[args.cmd], args.note)
     else:
         show()
 
