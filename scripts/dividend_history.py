@@ -11,6 +11,7 @@
 2. 推定: CSVの日付より後の月は、dividend_income.py の見積もり(取引履歴＋IRBANKの1株配当)で埋める。
    支払月が今月より前なら「推定」(入金済みのはずだが未確認)、今月以降なら「見込み」。
    CSVの日付と同じ月は、実績にまだ出ていない銘柄の分だけ見積もりを足す。
+   前の月に入金の実績がある銘柄の見積もりは、支払いが早まった同じ配当とみなして足さない。
    見積もりは国内株のみ。米国株は実績CSVだけを参考として扱う。
 
 見積もりは IRBANK に約100回アクセスするので、サイトのビルド時ではなく、月1回
@@ -129,6 +130,11 @@ def load_estimates(estimate_dir: Path = ESTIMATE_DIR) -> list:
     return entries
 
 
+def _prev_month(ym: str) -> str:
+    y, m = int(ym[:4]), int(ym[5:])
+    return f"{y - 1:04d}-12" if m == 1 else f"{y:04d}-{m - 1:02d}"
+
+
 def merged_monthly(today: date = None):
     """月別の国内株配当(実績＋推定・見込み)と、米国株等の実績、銘柄別の明細を返す。
 
@@ -171,6 +177,10 @@ def merged_monthly(today: date = None):
             continue  # 実績CSVでカバー済みの月
         if ym == as_of_month and e["code"] in received_in_month[ym]:
             continue  # 同じ月にすでに実績がある銘柄
+        if e["code"] in received_in_month.get(_prev_month(ym), ()):
+            # 見積もりの支払月は権利確定月からの推定なので、実際は前の月の下旬に入金される銘柄がある
+            # (9月権利の中間配当が12月でなく11月末に入るなど)。二重に数えないよう見積もりを外す。
+            continue
         kind = "推定" if ym < this_month else "見込み"
         d = domestic[ym]
         d["gross"] += e["gross"]
